@@ -1,53 +1,44 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 const AISummarizer = () => {
-  const [judgmentText, setJudgmentText] = useState('');
-  const [uploadedFile, setUploadedFile] = useState(null);
-  const [summary, setSummary] = useState([]);
+  const submitForm = async () => {
+    const formData = new FormData();
+    const fileInput = document.querySelector('#judgment-file');
+    const textInput = document.querySelector('#judgment-text');
+    let url = "http://127.0.0.1:8000/summarize";
 
-  const mockSummary = [
-    "The court found the defendant guilty of theft based on eyewitness testimony and CCTV footage.",
-    "Compensation of ₹50,000 was awarded to the plaintiff for damages caused.",
-    "The case was resolved in 6 months due to efficient evidence presentation.",
-    "Legal fees were split equally between both parties.",
-    "The judgment emphasizes the importance of digital evidence in modern trials.",
-    "Appeal options are available within 30 days of the verdict."
-  ];
-
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (file && (file.type === 'application/pdf' || file.type.includes('word'))) {
-      setUploadedFile(file);
+    if (fileInput && fileInput.files.length > 0) {
+      formData.append('file', fileInput.files[0]);
+      url = "http://127.0.0.1:8000/summarize-file";
+    } else if (textInput && textInput.value.trim() !== "") {
+      formData.append('text', textInput.value.trim());
     } else {
-      alert('Please upload a PDF or DOC file.');
-    }
-  };
-
-  const handleGenerateSummary = () => {
-    if (!judgmentText.trim() && !uploadedFile) {
-      alert('Please enter judgment text or upload a file.');
+      alert("Please enter judgment text or upload a file.");
       return;
     }
-    // Mock summary generation
-    setSummary(mockSummary);
+
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        body: formData
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (result.summary) {
+        document.querySelector('#summary-output').innerText = result.summary;
+      } else {
+        document.querySelector('#summary-output').innerText = "Error: " + result.error;
+      }
+    } catch (error) {
+      document.querySelector('#summary-output').innerText = "Error: " + error.message;
+    }
   };
 
-  const downloadSummary = () => {
-    const summaryText = summary.map(point => `• ${point}`).join('\n');
-    const element = document.createElement('a');
-    const file = new Blob([`AI Judgment Summary:\n\n${summaryText}`], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
-    element.download = 'judgment-summary.txt';
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-  };
-
-  const copyToClipboard = () => {
-    const summaryText = summary.map(point => `• ${point}`).join('\n');
-    navigator.clipboard.writeText(`AI Judgment Summary:\n\n${summaryText}`);
-    alert('Summary copied to clipboard!');
-  };
 
   return (
     <div style={{
@@ -94,8 +85,7 @@ const AISummarizer = () => {
                 Paste Judgment Text
               </label>
               <textarea
-                value={judgmentText}
-                onChange={(e) => setJudgmentText(e.target.value)}
+                id="judgment-text"
                 placeholder="Paste the full judgment text here..."
                 rows="10"
                 style={{
@@ -114,9 +104,9 @@ const AISummarizer = () => {
                 Or Upload Judgment File
               </label>
               <input
+                id="judgment-file"
                 type="file"
                 accept=".pdf,.doc,.docx"
-                onChange={handleFileUpload}
                 style={{
                   marginBottom: '10px',
                   padding: '10px',
@@ -125,11 +115,10 @@ const AISummarizer = () => {
                   width: '100%'
                 }}
               />
-              {uploadedFile && <p style={{ color: '#001f3f' }}>File uploaded: {uploadedFile.name}</p>}
             </div>
 
             <button
-              onClick={handleGenerateSummary}
+              onClick={submitForm}
               style={{
                 padding: '10px 20px',
                 backgroundColor: 'transparent',
@@ -154,85 +143,9 @@ const AISummarizer = () => {
           }}>
             <h2 style={{ color: '#001f3f', marginBottom: '20px' }}>📋 AI Summary Output</h2>
 
-            {summary.length > 0 ? (
-              <div>
-                <h3 style={{ color: '#001f3f', marginBottom: '15px' }}>Citizen-Friendly Summary:</h3>
-                <ul style={{
-                  listStyle: 'none',
-                  padding: 0,
-                  backgroundColor: '#f8f9fa',
-                  borderRadius: '5px',
-                  padding: '15px',
-                  border: '1px solid #bdc3c7'
-                }}>
-                  {summary.map((point, index) => (
-                    <li key={index} style={{
-                      marginBottom: '10px',
-                      padding: '8px',
-                      backgroundColor: 'white',
-                      borderRadius: '3px',
-                      borderLeft: '4px solid #001f3f'
-                    }}>
-                      • {point}
-                    </li>
-                  ))}
-                </ul>
-
-                <div style={{ marginTop: '20px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                  <button
-                    onClick={downloadSummary}
-                    style={{
-                      padding: '10px 15px',
-                      backgroundColor: 'transparent',
-                      color: 'white',
-                      border: '2px solid white',
-                      borderRadius: '5px',
-                      cursor: 'pointer',
-                      fontSize: '14px',
-                      transition: 'background-color 0.3s'
-                    }}
-                    onMouseOver={(e) => e.target.style.backgroundColor = 'rgba(255, 255, 255, 0.2)'}
-                    onMouseOut={(e) => e.target.style.backgroundColor = 'transparent'}
-                  >
-                    📄 Download Summary (PDF)
-                  </button>
-                  <button
-                    onClick={copyToClipboard}
-                    style={{
-                      padding: '10px 15px',
-                      backgroundColor: 'transparent',
-                      color: 'white',
-                      border: '2px solid white',
-                      borderRadius: '5px',
-                      cursor: 'pointer',
-                      fontSize: '14px',
-                      transition: 'background-color 0.3s'
-                    }}
-                    onMouseOver={(e) => e.target.style.backgroundColor = 'rgba(255, 255, 255, 0.2)'}
-                    onMouseOut={(e) => e.target.style.backgroundColor = 'transparent'}
-                  >
-                    📋 Copy to Clipboard
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div style={{
-                textAlign: 'center',
-                padding: '40px 20px',
-                color: '#001f3f',
-                backgroundColor: '#f8f9fa',
-                borderRadius: '5px',
-                border: '2px dashed #bdc3c7'
-              }}>
-                <div style={{ fontSize: '3rem', marginBottom: '15px' }}>🤖</div>
-                <p style={{ fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '10px' }}>
-                  Ready to Generate Summary
-                </p>
-                <p style={{ fontSize: '1rem', lineHeight: '1.6' }}>
-                  Enter judgment text or upload a PDF/DOC file, then click "Generate Summary" to see the AI-generated citizen-friendly summary.
-                </p>
-              </div>
-            )}
+            <div id="summary-output">
+              Ready to Generate Summary
+            </div>
           </div>
         </div>
       </div>

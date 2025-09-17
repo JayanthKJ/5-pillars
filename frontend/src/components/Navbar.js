@@ -1,6 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
 const Nav = styled.nav`
   position: fixed;
@@ -95,6 +96,43 @@ const NavLink = styled(Link)`
 `;
 
 
+const UserStatus = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-left: 20px;
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+`;
+
+const StatusIcon = styled.div`
+  font-size: 18px;
+  color: ${props => props.active ? '#F8B742' : '#888'};
+  transition: all 0.3s ease;
+
+  &:hover {
+    transform: scale(1.1);
+  }
+`;
+
+const LogoutButton = styled.button`
+  background: transparent;
+  color: #F8B742;
+  border: 1px solid #F8B742;
+  padding: 6px 12px;
+  border-radius: 15px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: #F8B742;
+    color: #191919;
+  }
+`;
+
 const MobileMenu = styled.div`
   display: none;
 
@@ -108,6 +146,7 @@ const MobileMenu = styled.div`
 
 const Navbar = () => {
   const location = useLocation();
+  const { user, logout } = useAuth();
 
   const isActive = (path) => {
     if (path === '/') return location.pathname === '/';
@@ -156,12 +195,32 @@ const Navbar = () => {
             About
           </NavLink>
         </NavItem>
-        <NavItem>
-          <NavLink to="/login" active={isActive('/login')}>
-            Login
-          </NavLink>
-        </NavItem>
+        {!user && (
+          <NavItem>
+            <NavLink to="/login" active={isActive('/login')}>
+              Login
+            </NavLink>
+          </NavItem>
+        )}
       </NavList>
+
+      {user && (
+        <UserStatus>
+          <StatusIcon active={user.type === 'police'} title="Police">
+            🚔
+          </StatusIcon>
+          <StatusIcon active={user.type === 'court'} title="Court">
+            ⚖️
+          </StatusIcon>
+          <StatusIcon active={user.type === 'citizen'} title="Citizen">
+            👤
+          </StatusIcon>
+          <LogoutButton onClick={logout}>
+            Logout
+          </LogoutButton>
+        </UserStatus>
+      )}
+
       <MobileMenu>
         ☰
       </MobileMenu>
